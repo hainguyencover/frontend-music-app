@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm kiếm - MusicApp</title>
+
+    <style>
+        /* 1. CÀI ĐẶT CƠ BẢN */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: #f8f8f8;
+        }
+
+        body.player-active {
+            padding-bottom: 90px;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            height: 100vh;
+        }
+
+        body.player-active .app-container {
+            height: calc(100vh - 90px);
+        }
+
+        body.player-active .app-container {
+            height: calc(100vh - 90px);
+        }
+
+        /* 3. THANH BÊN (Sidebar) */
+        .sidebar {
+            background-color: #ffffff;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+        }
+
+        .sidebar .nav-menu {
+            list-style-type: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+
+        .sidebar .nav-menu li {
+            margin-bottom: 10px;
+        }
+
+        .sidebar .nav-menu a {
+            text-decoration: none;
+            color: #333;
+            font-size: 1.1rem;
+            font-weight: 500;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .sidebar .nav-menu a:hover {
+            background-color: #f0f0f0;
+        }
+
+        .sidebar .logout-btn {
+            background: #d9534f;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        /* 4. NỘI DUNG CHÍNH (Search) */
+        .main-content {
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        /* KHU VỰC KẾT QUẢ */
+        .results-section h3 {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-top: 20px;
+        }
+
+        /* Style chung cho 1 hàng kết quả */
+        .result-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .result-item:hover {
+            background-color: #eee;
+        }
+
+        .result-item img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            margin-right: 15px;
+            background-color: #ddd;
+        }
+
+        .result-item .details {
+            flex-grow: 1;
+        }
+
+        .result-item .details strong {
+            font-size: 1rem;
+            color: #333;
+        }
+
+        .result-item .details span {
+            font-size: 0.9rem;
+            color: #777;
+        }
+
+        .song-result-item img {
+            border-radius: 4px;
+        }
+
+        .artist-result-item img {
+            border-radius: 50%;
+        }
+
+        .genre-result-item img {
+            border-radius: 8px;
+        }
+
+        /* Ảnh thể loại vuông bo góc */
+
+        /* 5. TRÌNH PHÁT NHẠC (Dưới) */
+        .player-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 90px;
+            background: #ffffff;
+            border-top: 1px solid #ccc;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            align-items: center;
+            padding: 0 20px;
+            visibility: hidden;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out, visibility 0.3s ease-out;
+        }
+
+        .player-bar.active {
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* (Các style .song-info, .player-controls... giữ nguyên) */
+        .player-bar .song-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .player-bar .song-info img {
+            width: 60px;
+            height: 60px;
+            border-radius: 4px;
+            margin-right: 15px;
+            background-color: #eee;
+        }
+
+        .player-bar .song-info h5 {
+            margin: 0;
+        }
+
+        .player-bar .song-info span {
+            font-size: 0.9em;
+            color: #777;
+        }
+
+        .player-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .player-controls-buttons {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-controls button {
+            background: none;
+            border: 2px solid #333;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .player-controls button.play-btn {
+            background: #333;
+            color: white;
+            width: 50px;
+            height: 50px;
+        }
+
+        .player-seek-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .player-seek-bar input[type=range] {
+            width: 100%;
+        }
+
+        .player-seek-bar span {
+            font-size: 0.8em;
+        }
+
+        .player-volume {
+            display: none;
+        }
+
+        /* 6. ĐIỀU HƯỚNG DI ĐỘNG */
+        .bottom-nav {
+            display: none; /* ... (giữ nguyên style cũ) ... */
+        }
+
+        body.player-active .bottom-nav {
+            bottom: 60px; /* Nâng nav lên khi player (mobile) active */
+        }
+
+        /* 7. RESPONSIVENESS */
+        @media (max-width: 768px) {
+            #search-form {
+                flex-direction: column;
+            }
+
+            body { /* ... */
+            }
+
+            body.player-active {
+                padding-bottom: 110px;
+            }
+
+            .app-container {
+                display: block;
+                height: auto;
+            }
+
+            body.player-active .app-container {
+                height: calc(100vh - 110px);
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .main-content {
+                padding: 15px;
+            }
+
+            #search-query {
+                padding: 12px 15px;
+                font-size: 1rem;
+            }
+
+            .player-bar {
+                height: 60px;
+                grid-template-columns: 1fr auto;
+            }
+
+            body.player-active .player-bar {
+                bottom: 50px;
+            }
+
+            .player-bar .song-info img {
+                width: 40px;
+                height: 40px;
+            }
+
+            .player-bar .song-info h5 {
+                font-size: 0.9rem;
+            }
+
+            .player-seek-bar {
+                display: none;
+            }
+
+            .player-volume {
+                display: none;
+            }
+
+            .bottom-nav {
+                display: flex; /* ... */
+            }
+        }
+
+        #search-form {
+            display: flex; /* Đặt các phần tử nằm ngang */
+            gap: 10px; /* Khoảng cách giữa các phần tử */
+            margin-bottom: 30px;
+            width: 100%;
+        }
+
+        #search-query {
+            flex-grow: 1; /* Cho ô input chiếm nhiều không gian nhất */
+            padding: 15px 20px;
+            font-size: 1.1rem;
+            border: 1px solid #ccc;
+            border-radius: 15px;
+        }
+
+        #search-type {
+            padding: 0 20px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            background-color: #fff;
+            border-radius: 10px;
+        }
+
+        #search-form button {
+            padding: 0 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: #1DB954; /* Màu xanh lá */
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 10px;
+
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <nav class="sidebar">
+        <h1>MusicApp</h1>
+        <ul class="nav-menu">
+            <li><a href="../src/GiaoDienNguoiDung.html">🏠 Trang chủ</a></li>
+            <li><a href="../src/search.html">🔍 Tìm kiếm</a></li>
+        </ul>
+        <button id="logout-btn" class="logout-btn">Đăng xuất</button>
+    </nav>
+
+    <main class="main-content">
+        <form id="search-form">
+            <label for="search-query"></label><input type="search" id="search-query" placeholder="Nhập từ khóa..."
+                                                     autocomplete="off">
+
+            <label for="search-type"></label>
+            <select id="search-type">
+                <option value="songs">Tìm Bài hát</option>
+                <option value="artists">Tìm Nghệ sĩ</option>
+                <option value="genres">Tìm Thể loại</option>
+            </select>
+
+            <button type="submit">Tìm kiếm</button>
+        </form>
+
+        <div id="results-container">
+            <p style="margin-left: 20px">Vui lòng nhập từ khóa và nhấn "Tìm kiếm".</p>
+
+            <div id="unified-results" class="song-list-container">
+            </div>
+        </div>
+    </main>
+</div>
+
+<footer class="player-bar">
+    <audio id="main-audio-player" style="display: none;"></audio>
+    <div class="song-info">
+        <img id="player-img" src="https://via.placeholder.com/60/EEEEEE/808080?text=..." alt=""/>
+        <div>
+            <h5 id="player-title">Chưa chọn bài hát</h5>
+            <span id="player-artist">...</span>
+        </div>
+    </div>
+    <div class="player-controls">
+        <div class="player-controls-buttons">
+            <button id="prev-btn">⏮</button>
+            <button id="player-play-btn" class="play-btn">▶</button>
+            <button id="next-btn">⏭</button>
+        </div>
+        <div class="player-seek-bar">
+            <span id="current-time">0:00</span>
+            <input type="range" id="player-seek-bar" value="0"/>
+            <span id="total-duration">0:00</span>
+        </div>
+    </div>
+    <div class="player-volume"></div>
+</footer>
+
+<nav class="bottom-nav">
+    <a href="../src/GiaoDienNguoiDung.html">🏠<br>Trang chủ</a>
+    <a href="../src/search.html">🔍<br>Tìm kiếm</a>
+</nav>
+
+<script>
+
+    // === 1. LẤY CÁC PHẦN TỬ PLAYER ===
+    const audioPlayer = document.getElementById('main-audio-player');
+    const playerImg = document.getElementById('player-img');
+    const playerTitle = document.getElementById('player-title');
+    const playerArtist = document.getElementById('player-artist');
+    const playBtn = document.getElementById('player-play-btn');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const seekBar = document.getElementById('player-seek-bar');
+    const currentTimeSpan = document.getElementById('current-time');
+    const totalDurationSpan = document.getElementById('total-duration');
+    const playerBar = document.querySelector('.player-bar');
+
+    // === 2. BIẾN TOÀN CỤC ===
+    const API_BASE_URL = "http://localhost:8080";
+    let currentQueue = [];
+    let currentIndex = -1;
+
+    // === 3. HÀM HELPER: Định dạng thời gian ===
+    function formatTime(seconds) {
+        if (isNaN(seconds)) return "0:00";
+        const minutes = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    // === 4. HÀM PLAYER CỐT LÕI (Copy từ trang chủ) ===
+    function startPlayback(queue, indexToStart) {
+        currentQueue = queue;
+        currentIndex = indexToStart;
+        playCurrentSong();
+    }
+
+    function playCurrentSong() {
+        if (currentIndex < 0 || currentIndex >= currentQueue.length) return;
+        const song = currentQueue[currentIndex];
+        if (!song || !song.audioUrl) {
+            playNext();
+            return;
+        }
+        if (!playerBar.classList.contains('active')) {
+            playerBar.classList.add('active');
+            document.body.classList.add('player-active');
+        }
+        audioPlayer.src = `${API_BASE_URL}${song.audioUrl}`;
+        const songImg = song.imageUrl ? `${API_BASE_URL}${song.imageUrl}` : null;
+        const artistImg = song.artistImageUrl ? `${API_BASE_URL}${song.artistImageUrl}` : 'https://via.placeholder.com/60';
+        const imageUrl = songImg || artistImg;
+        playerImg.src = imageUrl;
+        playerTitle.textContent = song.title;
+        playerArtist.textContent = song.artistName;
+        audioPlayer.play();
+        playBtn.textContent = "⏸";
+    }
+
+    function playNext() {
+        currentIndex++;
+        if (currentIndex >= currentQueue.length) currentIndex = 0;
+        playCurrentSong();
+    }
+
+    function playPrevious() {
+        currentIndex--;
+        if (currentIndex < 0) currentIndex = currentQueue.length - 1;
+        playCurrentSong();
+    }
+
+    function togglePlayPause() {
+        if (!audioPlayer.src) return;
+        if (audioPlayer.paused) {
+            audioPlayer.play();
+            playBtn.textContent = "⏸";
+        } else {
+            audioPlayer.pause();
+            playBtn.textContent = "▶";
+        }
+    }
+
+    function updateSeekBar() {
+        if (isNaN(audioPlayer.duration)) return;
+        seekBar.value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+        currentTimeSpan.textContent = formatTime(audioPlayer.currentTime);
+        totalDurationSpan.textContent = formatTime(audioPlayer.duration);
+    }
+
+    playBtn.addEventListener('click', togglePlayPause);
+    nextBtn.addEventListener('click', playNext);
+    prevBtn.addEventListener('click', playPrevious);
+    audioPlayer.addEventListener('ended', playNext);
+    audioPlayer.addEventListener('timeupdate', updateSeekBar);
+    seekBar.addEventListener('input', () => {
+        if (isNaN(audioPlayer.duration)) return;
+        audioPlayer.currentTime = (seekBar.value / 100) * audioPlayer.duration;
+    });
+
+    // === 6. LOGIC TRANG TÌM KIẾM ===
+    document.addEventListener("DOMContentLoaded", () => {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+            alert("Bạn chưa đăng nhập. Vui lòng đăng nhập.");
+            window.location.href = "login-user.html";
+            return;
+        }
+        document.getElementById("logout-btn").addEventListener("click", () => {
+            localStorage.clear();
+            alert("Bạn đã đăng xuất.");
+            window.location.href = "login-user.html";
+        });
+
+        // Lấy các phần tử form MỚI
+        const searchForm = document.getElementById("search-form");
+        const searchInput = document.getElementById("search-query");
+        const searchType = document.getElementById("search-type");
+        const resultsContainer = document.getElementById("unified-results");
+
+        // let debounceTimer;
+        // searchInput.addEventListener("input", () => {
+        //     clearTimeout(debounceTimer);
+        //     debounceTimer = setTimeout(() => {
+        //         const query = searchInput.value;
+        //         if (query.length > 1) {
+        //             searchAll(token, query);
+        //         }
+        //     }, 500);
+        // });
+
+        // Gắn sự kiện "submit" (khi nhấn nút hoặc Enter)
+        searchForm.addEventListener("submit", (e) => {
+            e.preventDefault(); // Ngăn form tải lại trang
+            // clearTimeout(debounceTimer);
+            const query = searchInput.value;
+            const type = searchType.value;
+
+            if (!query) {
+                resultsContainer.innerHTML = "<p>Vui lòng nhập từ khóa.</p>";
+                return;
+            }
+
+            resultsContainer.innerHTML = "<p>Đang tìm kiếm...</p>";
+
+            // Gọi 1 trong 3 hàm, dựa vào lựa chọn
+            if (type === "songs") {
+                searchSongs(token, query, resultsContainer);
+            } else if (type === "artists") {
+                searchArtists(token, query, resultsContainer);
+            } else if (type === "genres") {
+                searchGenres(token, query, resultsContainer);
+            }
+            // if (query) searchAll(token, query);
+        });
+    });
+
+    // Hàm gọi cả 3 API
+    // function searchAll(token, query, resultsContainer) {
+    //     searchSongs(token, query, resultsContainer);
+    //     searchArtists(token, query, resultsContainer);
+    //     searchGenres(token, query, resultsContainer);
+    // }
+
+    // HÀM TÌM BÀI HÁT
+    async function searchSongs(token, query, resultsContainer) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/v1/songs?title=${query}&size=10`, {
+                headers: {"Authorization": `Bearer ${token}`}
+            });
+            if (!response.ok) throw new Error("Lỗi mạng");
+
+            const pageData = await response.json();
+            resultsContainer.innerHTML = ""; // Xóa "Đang tìm..."
+
+            if (pageData.content.length === 0) {
+                resultsContainer.innerHTML = "<p>Không tìm thấy bài hát nào.</p>";
+                return;
+            }
+
+            const songsData = pageData.content;
+            songsData.forEach((song, index) => {
+                const item = document.createElement("div");
+                item.className = "result-item song-result-item";
+                const songImg = song.imageUrl ? `${API_BASE_URL}${song.imageUrl}` : null;
+                const artistImg = song.artistImageUrl ? `${API_BASE_URL}${song.artistImageUrl}` : 'https://via.placeholder.com/50';
+                const imageUrl = songImg || artistImg;
+                item.innerHTML = `
+                        <img src="${imageUrl}" alt="${song.title}">
+                        <div class="details">
+                            <strong>${song.title}</strong><br>
+                            <span>${song.artistName || 'Nghệ sĩ không rõ'}</span>
+                        </div>
+                    `;
+                item.addEventListener('click', () => {
+                    startPlayback(songsData, index);
+                });
+                resultsContainer.appendChild(item);
+            });
+        } catch (error) {
+            resultsContainer.innerHTML = "<p>Lỗi khi tìm bài hát.</p>";
+        }
+    }
+
+    // HÀM TÌM NGHỆ SĨ
+    async function searchArtists(token, query, resultsContainer) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/v1/artists?name=${query}&size=10`, {
+                headers: {"Authorization": `Bearer ${token}`}
+            });
+            if (!response.ok) throw new Error("Lỗi mạng");
+
+            const pageData = await response.json();
+            resultsContainer.innerHTML = "";
+
+            if (pageData.content.length === 0) {
+                resultsContainer.innerHTML = "<p>Không tìm thấy nghệ sĩ nào.</p>";
+                return;
+            }
+
+            pageData.content.forEach(artist => {
+                const item = document.createElement("div");
+                item.className = "result-item artist-result-item";
+                const imageUrl = artist.imageUrl ? `${API_BASE_URL}${artist.imageUrl}` : 'https://via.placeholder.com/50';
+                item.innerHTML = `
+                        <img src="${imageUrl}" alt="${artist.name}">
+                        <div class="details"><strong>${artist.name}</strong></div>
+                    `;
+                resultsContainer.appendChild(item);
+            });
+        } catch (error) {
+            resultsContainer.innerHTML = "<p>Lỗi khi tìm nghệ sĩ.</p>";
+        }
+    }
+
+    // HÀM TÌM THỂ LOẠI
+    async function searchGenres(token, query, resultsContainer) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/v1/genres?name=${query}&size=10`, {
+                headers: {"Authorization": `Bearer ${token}`}
+            });
+            if (!response.ok) throw new Error("Lỗi mạng");
+
+            const pageData = await response.json();
+            resultsContainer.innerHTML = "";
+
+            if (pageData.content.length === 0) {
+                resultsContainer.innerHTML = "<p>Không tìm thấy thể loại nào.</p>";
+                return;
+            }
+
+            pageData.content.forEach(genre => {
+                const item = document.createElement("div");
+                item.className = "result-item genre-result-item";
+                const imageUrl = genre.imageUrl ? `${API_BASE_URL}${genre.imageUrl}` : `https://via.placeholder.com/50/007BFF/FFFFFF?text=${genre.name[0]}`;
+                item.innerHTML = `
+                        <img src="${imageUrl}" alt="${genre.name}">
+                        <div class="details"><strong>${genre.name}</strong></div>
+                    `;
+                resultsContainer.appendChild(item);
+            });
+        } catch (error) {
+            resultsContainer.innerHTML = "<p>Lỗi khi tìm thể loại.</p>";
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký - MusicApp</title>
+    <style>
+        body { font-family: sans-serif; display: grid; place-items: center; min-height: 90vh; background-color: #f4f7f6; }
+        .login-container { background: #fff; border: 1px solid #ccc; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group input { width: 300px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button { width: 100%; padding: 10px; background-color: #1DB954; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; }
+        #message { margin-top: 10px; text-align: center; }
+        .error { color: red; }
+        .success { color: green; }
+        .login-link { text-align: center; margin-top: 15px; font-size: 0.9em; }
+        .login-link a { color: #1DB954; }
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <h2>Tạo tài khoản mới</h2>
+
+    <form id="register-form">
+        <div class="form-group">
+            <label for="username">Tên đăng nhập:</label>
+            <input type="text" id="username" required>
+        </div>
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Mật khẩu:</label>
+            <input type="password" id="password" required>
+        </div>
+        <div class="form-group">
+            <label for="confirmPassword">Xác nhận Mật khẩu:</label>
+            <input type="password" id="confirmPassword" required>
+        </div>
+        <button type="submit">Đăng ký</button>
+    </form>
+
+    <div id="message"></div>
+
+    <div class="login-link">
+        Đã có tài khoản? <a href="login-user.html">Đăng nhập</a>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const registerForm = document.getElementById("register-form");
+        const messageDiv = document.getElementById("message");
+        const API_BASE_URL = "http://localhost:8080";
+
+        registerForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            messageDiv.textContent = "";
+            messageDiv.className = "";
+
+            const username = document.getElementById("username").value;
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirmPassword").value;
+
+            if (password !== confirmPassword) {
+                messageDiv.textContent = "Mật khẩu xác nhận không khớp!";
+                messageDiv.className = "error";
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, email, password, confirmPassword })
+                });
+
+                if (response.status === 201) {
+                    messageDiv.textContent = "Đăng ký thành công! Đang chuyển đến trang đăng nhập...";
+                    messageDiv.className = "success";
+                    setTimeout(() => { window.location.href = "login-user.html"; }, 2000);
+                } else {
+                    const errorData = await response.text();
+                    messageDiv.textContent = errorData || "Tên đăng nhập hoặc email đã tồn tại.";
+                    messageDiv.className = "error";
+                }
+            } catch (error) {
+                messageDiv.textContent = "Không thể kết nối đến server. (Hãy chắc chắn backend đang chạy và đã sửa lỗi CORS).";
+                messageVec.className = "error";
+            }
+        });
+    });
+</script>
+</body>
+</html>
